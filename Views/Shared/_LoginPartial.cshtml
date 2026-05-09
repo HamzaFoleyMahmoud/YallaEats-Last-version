@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Identity
+@using YallaEat.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav">
+@if (SignInManager.IsSignedIn(User))
+{
+    var fullName = User.FindFirst("FullName")?.Value;
+    var profilePic = User.FindFirst("ProfilePicturePath")?.Value ?? "/images/avatar.png";
+    var displayName = !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name?.Split('@')[0] ?? "User");
+
+    <li class="nav-item d-flex align-items-center me-3">
+        <a class="nav-link text-dark d-flex align-items-center gap-2" asp-controller="Profile" asp-action="Index" title="Manage Profile">
+            <div class="position-relative">
+                <img src="@profilePic" alt="Profile" class="rounded-circle border border-2 border-white shadow-sm" style="width: 38px; height: 38px; object-fit: cover;" />
+                @if (User.IsInRole("Admin"))
+                {
+                    <span class="position-absolute bottom-0 end-0 bg-danger border border-white rounded-circle" style="width: 12px; height: 12px;" title="Admin"></span>
+                }
+            </div>
+            <div class="d-none d-md-block">
+                <span class="d-block small text-muted lh-1">Welcome back,</span>
+                <span class="fw-bold">@displayName</span>
+            </div>
+        </a>
+    </li>
+    <li class="nav-item">
+        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-4 ms-2">Logout</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
+    </li>
+}
+</ul>

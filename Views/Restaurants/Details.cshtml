@@ -1,0 +1,207 @@
+@model YallaEat.Models.Restaurant
+
+@{
+    ViewData["Title"] = Model.Name + " - Menu";
+    var averageRating = Model.Reviews != null && Model.Reviews.Any() 
+        ? Model.Reviews.Average(r => r.Rating) 
+        : 0;
+}
+
+<div class="restaurant-details-header" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center; padding: 100px 0; color: white;">
+    <div class="container text-center">
+        <h1 class="display-3 fw-bold mb-3">@Model.Name</h1>
+        <div class="d-flex justify-content-center align-items-center gap-3 mb-4">
+            <span class="badge bg-warning text-dark fs-5"><i class="fa-solid fa-star me-1"></i> @averageRating.ToString("0.0") (@Model.Reviews?.Count() reviews)</span>
+            <span class="fs-5"><i class="fa-solid fa-map-pin me-1"></i> @Model.City, @Model.Address</span>
+        </div>
+        <p class="lead max-width-700 mx-auto">@Model.Description</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <!-- Menu Section -->
+        <div class="col-lg-8">
+            <h2 class="fw-bold mb-4 border-bottom pb-2">Menu</h2>
+            
+            @if (Model.MenuItems != null && Model.MenuItems.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var item in Model.MenuItems)
+                    {
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm hover-lift mb-3">
+                                <div class="row g-0">
+                                    <div class="col-md-3">
+                                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                        {
+                                            <img src="@item.ImageUrl" class="img-fluid rounded-start h-100 object-fit-cover" alt="@item.Name" style="min-height: 120px;">
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-light d-flex align-items-center justify-content-center h-100 rounded-start" style="min-height: 120px;">
+                                                <i class="fa-solid fa-utensils fa-2x text-muted"></i>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="card-body d-flex flex-column h-100">
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <h5 class="card-title fw-bold mb-0">@item.Name</h5>
+                                                <span class="text-primary fw-bold fs-5">$@item.Price.ToString("0.00")</span>
+                                            </div>
+                                            <p class="card-text text-muted small flex-grow-1">@item.Description</p>
+                                            @if (User.Identity.IsAuthenticated)
+                                            {
+                                                <form asp-controller="Cart" asp-action="AddToCart" method="post" class="align-self-end mt-2">
+                                                    <input type="hidden" name="menuItemId" value="@item.Id" />
+                                                    <div class="input-group input-group-sm mb-2" style="width: 100px;">
+                                                        <input type="number" name="quantity" value="1" min="1" class="form-control rounded-start" />
+                                                    </div>
+                                                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Add to Cart</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-primary btn-sm rounded-pill px-4 align-self-end mt-2">Login to Order</a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 bg-light rounded-4">
+                    <i class="fa-solid fa-clipboard-list fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">This restaurant hasn't added any menu items yet.</h4>
+                </div>
+            }
+        </div>
+
+        <!-- Sidebar (Info & Reviews) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm p-4 mb-4 rounded-4">
+                <h4 class="fw-bold mb-3">Info</h4>
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2"><i class="fa-solid fa-clock me-2 text-primary"></i> 10:00 AM - 11:00 PM</li>
+                    <li class="mb-2"><i class="fa-solid fa-truck me-2 text-primary"></i> Delivery: 30-45 mins</li>
+                    <li><i class="fa-solid fa-wallet me-2 text-primary"></i> Min. Order: $10.00</li>
+                </ul>
+            </div>
+
+            <div class="card border-0 shadow-sm p-4 rounded-4">
+                <h4 class="fw-bold mb-4">Reviews</h4>
+
+                @if (User.Identity.IsAuthenticated)
+                {
+                    <div class="review-form-container mb-5 bg-light p-4 rounded-4">
+                        <h6 class="fw-bold mb-3">Leave a Review</h6>
+                        <form asp-controller="Reviews" asp-action="Create" method="post">
+                            <input type="hidden" name="restaurantId" value="@Model.Id" />
+                            <div class="mb-3">
+                                <label class="form-label small text-muted">Rating</label>
+                                <div class="rating-stars mb-2">
+                                    <input type="radio" name="rating" value="5" id="star5" required />
+                                    <label for="star5" title="5 stars"><i class="fa-solid fa-star"></i></label>
+                                    <input type="radio" name="rating" value="4" id="star4" />
+                                    <label for="star4" title="4 stars"><i class="fa-solid fa-star"></i></label>
+                                    <input type="radio" name="rating" value="3" id="star3" />
+                                    <label for="star3" title="3 stars"><i class="fa-solid fa-star"></i></label>
+                                    <input type="radio" name="rating" value="2" id="star2" />
+                                    <label for="star2" title="2 stars"><i class="fa-solid fa-star"></i></label>
+                                    <input type="radio" name="rating" value="1" id="star1" />
+                                    <label for="star1" title="1 star"><i class="fa-solid fa-star"></i></label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <textarea name="comment" class="form-control border-0 shadow-none bg-white" rows="3" placeholder="Share your experience..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">Post Review</button>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info rounded-4 border-0 mb-4 py-3">
+                        <p class="small mb-0 text-center">
+                            Please <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path" class="fw-bold">Login</a> to leave a review.
+                        </p>
+                    </div>
+                }
+
+                @if (Model.Reviews != null && Model.Reviews.Any())
+                {
+                    <div class="reviews-list">
+                        @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
+                        {
+                            <div class="review-item mb-4 pb-3 border-bottom last-child-no-border">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; border-radius: 50%; font-size: 12px;">
+                                            @(review.User?.FirstName?.Substring(0, 1) ?? review.User?.UserName?.Substring(0, 1).ToUpper() ?? "U")
+                                        </div>
+                                        <div>
+                                            <p class="fw-bold mb-0 lh-1" style="font-size: 0.9rem;">@(review.User?.FirstName + " " + review.User?.LastName ?? review.User?.UserName?.Split('@')[0] ?? "Guest")</p>
+                                            <small class="text-muted" style="font-size: 0.75rem;">@review.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                        </div>
+                                    </div>
+                                    <div class="text-warning small">
+                                        @for (int i = 0; i < 5; i++)
+                                        {
+                                            <i class="fa-@(i < review.Rating ? "solid" : "regular") fa-star"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <p class="small text-muted mb-0 italic">"@review.Comment"</p>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fa-solid fa-comment-slash fa-2x text-muted mb-3 opacity-25"></i>
+                        <p class="text-muted small mb-0">No reviews yet. Be the first to share your experience!</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .object-fit-cover { object-fit: cover; }
+    .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hover-lift:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+    .max-width-700 { max-width: 700px; }
+    .last-child-no-border:last-child { border-bottom: none !important; }
+    .cursor-pointer { cursor: pointer; }
+    .rating-stars {
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+    }
+    .rating-stars input {
+        display: none;
+    }
+    .rating-stars label {
+        color: #dee2e6;
+        font-size: 2rem;
+        padding: 0 2px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+    .rating-stars label:hover,
+    .rating-stars label:hover ~ label,
+    .rating-stars input:checked ~ label {
+        color: #ffc107;
+    }
+    .rating-stars label:active {
+        transform: scale(0.9);
+    }
+</style>
